@@ -1,0 +1,31 @@
+name: verificacao
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Código
+        uses: actions/checkout@v4.2.2
+
+      - name: Python
+        uses: actions/setup-python@v5.4.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Dependências
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Lint
+        run: python -m ruff check pgcompat.py config_ambiente.py armazenamento.py tests
+
+      - name: Compilação
+        run: python -m compileall -q app.py banco.py pgcompat.py config_ambiente.py armazenamento.py rede.py importar_planilha.py
+
+      - name: Testes
+        run: python -m pytest -q

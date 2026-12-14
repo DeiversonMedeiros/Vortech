@@ -1,0 +1,10 @@
+{
+  "modo": "outlook",
+  "from_name": "VORTECH_SITES_ADM",
+  "from_email": "usuario@empresa.com",
+  "host": "smtp.office365.com",
+  "port": 587,
+  "user": "usuario@empresa.com",
+  "password": "",
+  "security": "starttls"
+}

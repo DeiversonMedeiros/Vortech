@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vortech Sites — {{ versao }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v=182" />
+</head>
+<body class="{% if origem_info.origem == 'local' %}pasta-local{% endif %}{% for item in sem_escrita %} sem-escrita-{{ item }}{% endfor %}{% if 'TIM' in sem_clientes %} sem-cliente-tim{% endif %}{% if 'Claro' in sem_clientes %} sem-cliente-claro{% endif %}">
+  <header class="topbar">
+    <div class="topbar-brand">
+      <img src="{{ url_for('static', filename='logo-vortech.png') }}" alt="Vortech Sites" />
+      <div class="topbar-marca-meta">
+        <span class="origem-selo origem-{{ origem_info.origem }}" title="{{ origem_info.pasta }}">{{ origem_info.rotulo }}</span>
+        <span class="versao-selo" title="Versão do sistema">{{ versao }}</span>
+        <div class="topbar-pessoa-menu">
+          <span class="topbar-pessoa" title="{{ usuario.nome }}">{{ usuario.nome }}</span>
+          <div class="menu-wrap" id="menu-wrap">
+            <button type="button" class="topbar-chip menu-btn" id="menu-btn"
+              aria-expanded="false" aria-haspopup="true" aria-controls="menu-lista">
+              <span class="menu-icone" aria-hidden="true"><span></span><span></span><span></span></span>
+              <span class="menu-btn-rotulo">Menu</span>
+            </button>
+            <nav class="menu-lista" id="menu-lista" hidden>
+              {% if acessos.menu.painel.leitura %}
+              <button type="button" class="tab menu-item active" data-view="painel">Cockpit Executivo</button>
+              {% endif %}
+              {% set tabelas_visivel = acessos.menu['visao-geral'].leitura or acessos.menu.sites.leitura or acessos.menu.rollout.leitura or acessos.menu.importar.leitura %}
+              {% if tabelas_visivel %}
+              <div class="menu-grupo" id="menu-grupo-tabelas">
+                <button type="button" class="menu-item menu-pai" id="menu-pai-tabelas"
+                  aria-expanded="false" aria-haspopup="true" aria-controls="menu-sub-tabelas"
+                  data-menu-pai="tabelas">
+                  <span class="menu-pai-rotulo">Tabelas</span>
+                  <span class="menu-seta" aria-hidden="true">›</span>
+                </button>
+                <div class="menu-submenu" id="menu-sub-tabelas" hidden>
+                  {% if acessos.menu['visao-geral'].leitura %}
+                  <button type="button" class="tab menu-item" data-view="visao-geral">Visão Geral</button>
+                  {% endif %}
+                  {% if acessos.menu.sites.leitura %}
+                  <button type="button" class="tab menu-item" data-view="sites">Base de Dados</button>
+                  <button type="button" class="tab menu-item" data-view="resumo">Resumo</button>
+                  {% endif %}
+                  {% if acessos.menu.rollout.leitura %}
+                  <button type="button" class="tab menu-item" data-view="rollout">Rollout</button>
+                  {% endif %}
+                  {% if acessos.menu.importar.leitura %}
+                  <button type="button" class="tab menu-item tab-gravar" data-view="importar">Importar</button>
+                  {% endif %}
+                </div>
+              </div>
+              {% endif %}
+              {% if acessos.menu.docs.leitura %}
+              <button type="button" class="tab menu-item" data-view="docs">Documentação</button>
+              {% endif %}
+              {% if acessos.menu.financeiro.leitura %}
+              <button type="button" class="tab menu-item" data-view="financeiro">Financeiro</button>
+              {% endif %}
+              {% if acessos.menu.relatorios.leitura %}
+              <button type="button" class="tab menu-item" data-view="relatorios">Relatórios</button>
+              {% endif %}
+              {% if acessos.menu.usuarios.leitura %}
+              <button type="button" class="tab menu-item" data-view="usuarios">Usuários</button>
+              {% endif %}
+            </nav>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="topbar-chip btn-chat" id="btn-chat">CHAT</button>
+      <a class="topbar-chip btn-sair" href="{{ url_for('logout') }}">Sair</a>
+    </div>
+  </header>
+
+  <main>
+    {% if origem_info.origem == 'local' %}
+    <p class="aviso-pasta-local" role="status">
+      Neste PC (cópia local — não é a base da equipe). Uso diário:
+      atalho <strong>Vortech Sites</strong> da Área de Trabalho.
+      O que gravar aqui não vai para a Z: na publicação.
+    </p>
+    {% endif %}
+    <!-- PAINEL -->
+    <section id="view-painel" class="view{% if not acessos.menu.painel.leitura %} hidden{% endif %}">
+      <div class="aba-topo">
+        <h2 class="aba-titulo">Cockpit Executivo</h2>
+      </div>
+      <div class="painel-metade" id="painel-metade">
+        <article class="painel-col painel-col-tim">
+          <header class="painel-marca">
+            <img src="{{ url_for('static', filename='logo-tim.png') }}" alt="TIM" class="painel-logo painel-logo-tim" />
+          </header>
+          <div id="painel-bloco-dados" class="painel-bloco-dados">
+          <div class="cards cards-compact" id="cards-resumo"></div>
+          <div class="painel-status-layout">
+            <div class="panel painel-status-card">
+              <h2>Por status</h2>
+              <div id="bars-status-projetos" class="status-por-projeto"></div>
+            </div>
+            <div class="panel painel-docs-rfi-card">
+              <h2>Docs OK — Sites em RFI</h2>
+              <div id="docs-rfi-projetos" class="docs-rfi-projetos"></div>
+            </div>
+          </div>
+          <div class="panel painel-rfi-evolucao-card">
+            <div class="painel-rfi-evolucao-topo">
+              <h2>Evolução RFI Real</h2>
+              <div class="rfi-evolucao-legenda" aria-hidden="true">
+                <span><i class="rfi-evolucao-dot mes"></i> No mês</span>
+                <span><i class="rfi-evolucao-dot ytd"></i> Acumulado YTD</span>
+              </div>
+            </div>
+            <div id="rfi-evolucao-chart" class="rfi-evolucao-chart" role="img" aria-label="Gráfico de evolução mensal e acumulada de RFI Real"></div>
+          </div>
+          </div>
+        </article>
+        <div class="painel-divisor" id="painel-divisor">
+          <button
+            type="button"
+            id="btn-painel-expandir-tim"
+            class="painel-divisor-btn"
+            aria-expanded="false"
+            aria-label="Expandir painel TIM"
+            title="Expandir painel TIM"
+          >
+            <svg class="painel-divisor-icone" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+              <path d="M6 3.5L10.5 8L6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+        <article class="painel-col painel-col-claro">
+          <header class="painel-marca">
+            <img src="{{ url_for('static', filename='logo-claro.png') }}" alt="Claro" class="painel-logo painel-logo-claro" />
+          </header>
+          <div id="painel-claro-dados" class="painel-claro-dados" hidden></div>
+          <p id="painel-claro-resumo" class="hint hidden"></p>
+          <div class="painel-claro-placeholder">
+            <div class="panel painel-claro-vazio">
+              <p class="hint">Em Negociação</p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SITES -->
+    <section id="view-sites" class="view hidden">
+      <div class="panel">
+        <div class="aba-topo">
+          <h2 class="aba-titulo">Base de Dados</h2>
+          <div class="aba-controles">
+            <div class="aba-resumo">
+              <span id="sites-status" class="status" role="status"></span>
+            </div>
+            <div class="filtros aba-filtros">
+              <input type="search" class="aba-busca" id="sites-busca" placeholder="Palavra-chave" autocomplete="off" aria-label="Palavra-chave" />
+              <label>Projeto
+                <select id="sites-projeto" aria-label="Filtrar Base de Dados por projeto">
+                  <option value="">Todos</option>
+                  <option value="ULTRA LOW COST">ULTRA LOW COST</option>
+                  <option value="B2C REMANEJAMENTO">B2C REMANEJAMENTO</option>
+                </select>
+              </label>
+              <label>Status
+                <select id="sites-status-filtro" aria-label="Filtrar Base de Dados por status">
+                  <option value="">Todos</option>
+                  <option value="em_andamento">Em andamento</option>
+                  <option value="atrasados">Atrasados</option>
+                  <option value="concluido">Concluído</option>
+                  <option value="cancelado">Cancelado</option>
+                </select>
+              </label>
+              <button type="button" class="btn ghost" id="btn-sites-limpar" disabled>Limpar filtros</button>
+              <button type="button" class="btn ghost" id="btn-sites-sla">Definir SLA</button>
+              <button type="button" class="btn primary" id="btn-sites-nova">Nova linha</button>
+              <button type="button" class="btn ghost" id="btn-sites-excluir">Excluir</button>
+              <button type="button" class="btn primary" id="btn-sites-atualizar">Atualizar</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap sites-wrap">
+          <table class="tabela sites-table" id="tabela-sites">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESUMO: mesmos sites da Base de Dados, só as colunas pedidas -->
+    <section id="view-resumo" class="view hidden">
+      <div class="panel">
+        <div class="aba-topo">
+          <h2 class="aba-titulo">Resumo</h2>
+          <div class="aba-controles">
+            <div class="aba-resumo">
+              <span id="resumo-status" class="status" role="status"></span>
+            </div>
+            <div class="filtros aba-filtros">
+              <input type="search" class="aba-busca" id="resumo-busca" placeholder="Palavra-chave" autocomplete="off" aria-label="Palavra-chave" />
+              <label>Projeto
+                <select id="resumo-projeto" aria-label="Filtrar Resumo por projeto">
+                  <option value="">Todos</option>
+                  <option value="ULTRA LOW COST">ULTRA LOW COST</option>
+                  <option value="B2C REMANEJAMENTO">B2C REMANEJAMENTO</option>
+                </select>
+              </label>
+              <button type="button" class="btn ghost" id="btn-resumo-limpar" disabled>Limpar filtros</button>
+              <button type="button" class="btn primary" id="btn-resumo-atualizar">Atualizar</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap sites-wrap">
+          <table class="tabela sites-table" id="tabela-resumo">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROLLOUT -->
+    <section id="view-rollout" class="view hidden">
+      <div class="panel">
+        <div class="aba-topo">
+          <h2 class="aba-titulo">Rollout</h2>
+          <div class="aba-controles">
+            <div class="aba-resumo">
+              <div class="rollout-legenda" aria-label="Legenda dos indicadores">
+                <span><i class="rollout-dot ok"></i> Verde = OK</span>
+                <span><i class="rollout-dot prazo"></i> Laranja = no prazo</span>
+                <span><i class="rollout-dot atrasado"></i> Vermelho = atrasado</span>
+                <span><i class="rollout-dot neutro"></i> Cinza = sem datas</span>
+              </div>
+            </div>
+            <div class="filtros aba-filtros">
+              <span id="rollout-status" class="status" role="status"></span>
+              <input type="search" class="aba-busca" id="rollout-busca" placeholder="Palavra-chave" autocomplete="off" aria-label="Palavra-chave" />
+              <button type="button" class="btn ghost" id="btn-rollout-limpar" disabled>Limpar filtros</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap rollout-wrap">
+          <table class="tabela rollout-table" id="tabela-rollout">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOCUMENTAÇÃO -->
+    <section id="view-docs" class="view hidden">
+      <div class="panel">
+        <div class="aba-topo docs-topo">
+          <h2 class="aba-titulo">Documentação do Site Book</h2>
+          <div class="aba-controles docs-controles">
+            <div class="docs-resumo aba-resumo" id="docs-resumo"></div>
+            <div class="filtros docs-filtros aba-filtros">
+              <input type="search" class="aba-busca" id="docs-busca" placeholder="Palavra-chave" autocomplete="off" aria-label="Palavra-chave" />
+              <label>Projeto
+                <select id="docs-projeto" aria-label="Filtrar documentação por projeto">
+                  <option value="">Todos</option>
+                  <option>ULTRA LOW COST</option>
+                  <option>B2C REMANEJAMENTO</option>
+                </select>
+              </label>
+              <button type="button" class="btn ghost" id="btn-docs-limpar" disabled>Limpar filtros</button>
+              <button type="button" class="btn primary" id="btn-docs-atualizar">Atualizar</button>
+              <button type="button" class="btn primary" id="btn-docs-sync" title="Baixar arquivos locais/URL e guardar no Supabase Storage">
+                <svg class="btn-icone" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                  <path fill="currentColor" d="M6.5 20a5.5 5.5 0 0 1-.4-10.98A7 7 0 0 1 19.5 9.2 4.5 4.5 0 0 1 18 18h-1.1v-2h1.1a2.5 2.5 0 0 0 .2-5 5 5 0 0 0-9.7-1.2A3.5 3.5 0 0 0 6.5 18H8v2H6.5zm5.5-3.4 3.2-3.2-1.4-1.4-1.3 1.3V7h-2v6.3l-1.3-1.3-1.4 1.4 3.2 3.2z"/>
+                </svg>
+                Sincronizar doc
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="tabela docs-table" id="tabela-docs">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISÃO GERAL -->
+    <section id="view-visao-geral" class="view hidden">
+      <div class="panel">
+        <div class="aba-topo">
+          <h2 class="aba-titulo">Visão Geral</h2>
+          <div class="aba-controles">
+            <div class="aba-resumo">
+              <span id="visao-status" class="status" role="status"></span>
+            </div>
+            <div class="filtros aba-filtros">
+              <input type="search" class="aba-busca" id="visao-busca" placeholder="Palavra-chave" autocomplete="off" aria-label="Palavra-chave" />
+              <label>Projeto
+                <select id="visao-projeto" aria-label="Filtrar Visão Geral por projeto">
+                  <option value="">Todos</option>
+                  <option value="ULTRA LOW COST">ULTRA LOW COST</option>
+                  <option value="B2C REMANEJAMENTO">B2C REMANEJAMENTO</option>
+                </select>
+              </label>
+              <button type="button" class="btn ghost" id="btn-visao-limpar" disabled>Limpar filtros</button>
+              <button type="button" class="btn primary" id="btn-visao-atualizar">Atualizar</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap visao-wrap">
+          <table class="tabela visao-table" id="tabela-visao-geral">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINANCEIRO -->
+    <section id="view-financeiro" class="view hidden">
+      <div class="panel fin-panel">
+        <div class="aba-topo">
+          <h2 class="aba-titulo">Financeiro</h2>
+          <div class="aba-controles">
+            <div class="aba-resumo">
+              <span id="fin-status" class="status" role="status"></span>
+            </div>
+            <div class="filtros aba-filtros">
+              <input type="search" class="aba-busca" id="fin-busca" placeholder="Palavra-chave" autocomplete="off" aria-label="Palavra-chave" />
+              <button type="button" class="btn ghost" id="btn-fin-limpar" disabled>Limpar filtros</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap fin-lista-wrap">
+          <table class="tabela fin-lista" id="tabela-financeiro">
+            <thead>
+              <tr>
+                <th class="grade-fixa" data-fixa="0">INDEX</th>
+                <th class="grade-fixa" data-fixa="1">END_ID Vortech</th>
+                <th class="grade-fixa grade-fixa-ultima" data-fixa="2">END_ID TIM</th>
+                <th>Projeto</th>
+                <th>UF</th>
+                <th>Município</th>
+                <th>Status Geral</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p id="fin-site-vazio" class="hint fin-vazio">
+          Selecione um site na lista para ver locação, cliente e operadoras entrantes.
+        </p>
+        <div id="fin-detalhe" class="fin-detalhe hidden"></div>
+      </div>
+    </section>
+
+    <!-- RELATÓRIOS -->
+    <section id="view-relatorios" class="view hidden">
+      <div class="panel">
+        <div class="aba-topo">
+          <h2 class="aba-titulo">Relatórios</h2>
+          <div class="rel-formatos" id="rel-formatos" role="group" aria-label="Formatos do arquivo">
+            <label class="rel-formato-check">
+              <input type="checkbox" data-fmt="excel" />
+              Excel
+            </label>
+            <label class="rel-formato-check">
+              <input type="checkbox" data-fmt="pdf" />
+              PDF
+            </label>
+            <label class="rel-formato-check">
+              <input type="checkbox" data-fmt="ppt" />
+              PPT
+            </label>
+          </div>
+        </div>
+        <div class="rel-grade">
+          <article class="rel-card">
+            <div class="rel-card-topo">
+              <h3>Tabela geral</h3>
+              <span class="rel-card-logo-vortech">
+                <img src="{{ url_for('static', filename='logo-vortech.png') }}" alt="Vortech" />
+              </span>
+            </div>
+            <button type="button" class="btn primary" id="btn-rel-tabela-geral">Gerar</button>
+          </article>
+          <div class="rel-coluna">
+            <article class="rel-card">
+              <div class="rel-card-topo">
+                <h3>Relatório</h3>
+                <span class="rel-card-logo-tim">
+                  <img src="{{ url_for('static', filename='logo-tim.png') }}" alt="TIM" />
+                </span>
+              </div>
+              <button type="button" class="btn primary" id="btn-rel-tim">Gerar</button>
+            </article>
+            <article class="rel-card">
+              <div class="rel-card-topo">
+                <h3>Cronograma de Obras</h3>
+                <span class="rel-card-logo-tim">
+                  <img src="{{ url_for('static', filename='logo-tim.png') }}" alt="TIM" />
+                </span>
+              </div>
+              <button type="button" class="btn primary" id="btn-rel-cronograma">Gerar</button>
+            </article>
+          </div>
+        </div>
+        <p id="rel-status" class="status" role="status"></p>
+      </div>
+    </section>
+
+    <!-- IMPORTAR -->
+    <section id="view-importar" class="view hidden">
+      <div class="panel">
+        <div class="aba-topo">
+          <h2 class="aba-titulo">Importar</h2>
+        </div>
+        <p class="hint">
+          Importe a <strong>Tabela geral</strong> preenchida (a mesma do relatório Excel).
+          Sites existentes são atualizados pela chave <strong>END_ID Vortech</strong> (sem duplicar);
+          END_ID novo cria o site e as etapas. Documentação e OK manual não são apagados.
+        </p>
+        <ol class="import-passos">
+          <li>Gere o Excel em <strong>Relatórios → Tabela geral</strong>.</li>
+          <li>Altere na mão (ou monte uma planilha de 1 linha com novo acionamento).</li>
+          <li>Traga o arquivo aqui: arrastar, <span class="atalho-colar">Ctrl+V</span> ou escolher.</li>
+        </ol>
+        <div
+          class="dropzone import-dropzone"
+          id="import-dropzone"
+          tabindex="0"
+          role="button"
+          aria-label="Área para importar a Tabela geral"
+        >
+          <input
+            type="file"
+            id="import-arquivo"
+            class="input-doc"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          />
+          <div class="dropzone-txt">
+            <strong>Importe a Tabela geral preenchida…</strong>
+            <span>Arraste o .xlsx · <span class="atalho-colar">Ctrl+V</span> · ou escolha o arquivo</span>
+          </div>
+          <button type="button" class="btn primary btn-upload" id="import-escolher">Escolher arquivo</button>
+        </div>
+        <p id="import-arquivo-nome" class="import-arquivo-nome hidden"></p>
+        <p id="import-msg" class="status hidden"></p>
+        <details class="import-legado">
+          <summary>Opção legada — cronograma TIM (Week 44)</summary>
+          <p class="hint">
+            Abas PROJETO ULC / PROJETO B2C REMANEJAMENTO. Só use se ainda receber o e-mail semanal antigo.
+          </p>
+          <label class="import-legado-file">Arquivo .xlsx legado
+            <input
+              type="file"
+              id="import-arquivo-legado"
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            />
+          </label>
+        </details>
+      </div>
+    </section>
+
+    {% if acessos.menu.usuarios.leitura %}
+    <!-- USUÁRIOS -->
+    <section id="view-usuarios" class="view hidden" data-usuario-id="{{ usuario.id }}">
+      <div class="usuarios-split">
+        <div class="panel usuarios-esq">
+          <div class="aba-topo">
+            <h2 class="aba-titulo">Usuários</h2>
+            <div class="aba-controles">
+              <div class="aba-resumo">
+                <p class="hint">Nome, logon, e-mail e status. O que a pessoa enxerga fica à direita.</p>
+              </div>
+              <div class="filtros aba-filtros">
+                <input type="search" class="aba-busca" id="usuarios-busca" placeholder="Palavra-chave" autocomplete="off" aria-label="Palavra-chave" />
+                <button type="button" class="btn ghost" id="btn-usuarios-limpar" disabled>Limpar filtros</button>
+                <button type="button" class="btn primary" id="btn-novo-usuario">Novo usuário</button>
+                <button type="button" class="btn ghost" id="btn-usuario-enviar" disabled>E-mail</button>
+                <button type="button" class="btn ghost" id="btn-usuario-deletar" disabled>Deletar</button>
+              </div>
+            </div>
+          </div>
+          <form id="form-usuario" class="usuario-form hidden">
+            <input type="hidden" id="usuario-id" />
+            <label>Nome
+              <input type="text" id="usuario-nome" maxlength="100" required />
+            </label>
+            <label>Logon
+              <input type="text" id="usuario-login" maxlength="60" autocomplete="off" required />
+            </label>
+            <label>E-mail
+              <input type="email" id="usuario-email" maxlength="254" autocomplete="email" required />
+            </label>
+            <label class="usuario-check">Status
+              <input type="checkbox" id="usuario-ativo" checked />
+              Ativo
+            </label>
+            <div id="usuario-extra" class="usuario-extra hidden">
+              <label>Senha <span id="usuario-senha-dica">(deixe vazia para manter)</span>
+                <span class="password-field">
+                  <input type="password" id="usuario-senha" minlength="8" autocomplete="new-password" />
+                  <button type="button" class="password-toggle" data-password-toggle="usuario-senha"
+                    aria-label="Mostrar senha" title="Mostrar senha"></button>
+                </span>
+                <small class="password-help">O olho mostra apenas o que está sendo digitado; senhas já gravadas não podem ser exibidas.</small>
+              </label>
+            </div>
+          </form>
+          <div class="usuarios-comandos">
+            <p id="usuarios-status" class="status" role="status"></p>
+          </div>
+          <div class="table-wrap">
+            <table class="tabela usuarios-table" id="tabela-usuarios">
+              <thead>
+                <tr>
+                  <th class="grade-fixa" data-fixa="0">Nome</th>
+                  <th class="grade-fixa grade-fixa-ultima" data-fixa="1">Logon</th>
+                  <th>E-mail</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="usuarios-dir">
+          <fieldset class="quadro-acesso" id="quadro-clientes">
+            <legend>Clientes</legend>
+            <label class="usuario-check"><input type="checkbox" id="perm-cliente-tim" data-cliente="TIM" disabled /> TIM</label>
+            <label class="usuario-check"><input type="checkbox" id="perm-cliente-claro" data-cliente="Claro" disabled /> Claro</label>
+          </fieldset>
+          <fieldset class="quadro-acesso" id="quadro-menu">
+            <legend>Permissões do menu</legend>
+            <table class="tabela perm-menu">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>
+                    <span class="perm-col">Leitura
+                      <input type="checkbox" id="perm-todas-leitura" disabled
+                        aria-label="Marcar ou desmarcar toda a leitura" title="Marcar ou desmarcar toda a leitura" />
+                    </span>
+                  </th>
+                  <th>
+                    <span class="perm-col">Escrita
+                      <input type="checkbox" id="perm-todas-escrita" disabled
+                        aria-label="Marcar ou desmarcar toda a escrita" title="Marcar ou desmarcar toda a escrita" />
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for chave, rotulo in itens_menu %}
+                <tr>
+                  <td>{{ rotulo }}</td>
+                  <td><input type="checkbox" class="perm-leitura" data-item="{{ chave }}" disabled /></td>
+                  <td><input type="checkbox" class="perm-escrita" data-item="{{ chave }}" disabled /></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </fieldset>
+          <p id="perm-alvo" class="hint">Marque a bolinha para ver e alterar essa pessoa.</p>
+          <button type="button" class="btn primary" id="btn-salvar-permissoes" disabled>Salvar</button>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+  </main>
+
+  <!-- Drawer ficha do site -->
+  <aside id="drawer" class="drawer hidden" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <strong id="drawer-titulo">Site</strong>
+        <span id="drawer-sub"></span>
+      </div>
+      <button type="button" class="btn ghost" id="drawer-fechar">Fechar</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+  <div id="drawer-mask" class="drawer-mask hidden"></div>
+
+  <div id="fin-hist-mask" class="fin-hist-mask hidden"></div>
+  <aside id="fin-hist-modal" class="fin-hist-modal hidden" role="dialog" aria-modal="true" aria-labelledby="fin-hist-titulo">
+    <header class="fin-hist-head">
+      <div>
+        <strong id="fin-hist-titulo">Histórico</strong>
+        <span id="fin-hist-sub"></span>
+      </div>
+      <button type="button" class="fin-hist-x" id="fin-hist-fechar" aria-label="Fechar">×</button>
+    </header>
+    <div class="fin-hist-body">
+      <p class="hint" id="fin-hist-dica">Cada linha é um mês. Data de pagamento vazia = ainda não pagou. Anexe o comprovante na própria linha.</p>
+      <div class="fin-hist-cards" id="fin-hist-cards"></div>
+      <div class="fin-hist-acoes">
+        <button type="button" class="btn ghost" id="fin-hist-add">Incluir linha</button>
+        <button type="button" class="btn primary" id="fin-hist-salvar">Salvar histórico</button>
+        <span class="status" id="fin-status-faturamentos" role="status"></span>
+      </div>
+    </div>
+  </aside>
+
+  <div id="chat-janela" class="aviso-versao chat-painel hidden" role="dialog" aria-modal="false" aria-labelledby="chat-titulo">
+    <div class="aviso-versao-caixa recado-caixa chat-caixa">
+      <span class="chat-resize" id="chat-resize" title="Arraste para mudar o tamanho" aria-hidden="true"></span>
+      <p id="chat-titulo">CHAT</p>
+      <label class="recado-rotulo" for="chat-para">Para</label>
+      <select id="chat-para"></select>
+      <p class="chat-novas" id="chat-novas" hidden></p>
+      <div id="chat-mensagens" class="chat-mensagens"></div>
+      <label class="recado-rotulo" for="chat-texto">Mensagem</label>
+      <div class="chat-emojis" role="group" aria-label="Emojis">
+        <button type="button" class="chat-emoji" data-emoji="👍🏼" aria-label="Polegar para cima">👍🏼</button>
+        <button type="button" class="chat-emoji" data-emoji="😊" aria-label="Carinha sorrindo">😊</button>
+        <button type="button" class="chat-emoji" data-emoji="👏" aria-label="Elogio">👏</button>
+      </div>
+      <textarea id="chat-texto" maxlength="500" rows="3" placeholder="Escreva ou cole uma imagem (Ctrl+V)"></textarea>
+      <div id="chat-imagem-previa" class="chat-imagem-previa hidden">
+        <img id="chat-imagem-img" alt="Prévia da imagem" />
+        <button type="button" class="btn small ghost" id="chat-imagem-tirar">Tirar imagem</button>
+      </div>
+      <p class="recado-aviso" id="chat-aviso" hidden></p>
+      <div class="aviso-versao-acoes">
+        <button type="button" class="btn primary" id="chat-enviar">Enviar</button>
+        <button type="button" class="btn ghost" id="chat-apagar">Apagar</button>
+        <button type="button" class="btn ghost" id="chat-fechar">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="nova-linha-projeto" class="aviso-versao hidden" role="dialog" aria-modal="true" aria-labelledby="nova-linha-titulo">
+    <div class="aviso-versao-caixa recado-caixa">
+      <p id="nova-linha-titulo">Nova linha</p>
+      <p class="recado-rotulo">Escolha o projeto.</p>
+      <div id="nova-linha-opcoes" class="nova-linha-opcoes"></div>
+      <div class="aviso-versao-acoes">
+        <button type="button" class="btn ghost" id="nova-linha-cancelar">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sla-rollout-modal" class="aviso-versao hidden" role="dialog" aria-modal="true" aria-labelledby="sla-rollout-titulo">
+    <div class="aviso-versao-caixa recado-caixa sla-modal-caixa">
+      <p id="sla-rollout-titulo">Definir SLA</p>
+      <div class="sla-marco-zero">
+        <span class="sla-marco-badge">Marco Zero</span>
+        <strong>Início do Rollout — Acionamento do Cliente</strong>
+      </div>
+      <p class="sla-subtitulo">Informe o prazo em dias após o Acionamento do Cliente. Aplicado apenas em novos sites (células previstas vazias). Deixe em branco para não preencher automaticamente.</p>
+      <div id="sla-rollout-lista" class="sla-lista"></div>
+      <p class="recado-aviso" id="sla-rollout-aviso" hidden></p>
+      <div class="aviso-versao-acoes">
+        <button type="button" class="btn primary" id="sla-rollout-salvar">Salvar</button>
+        <button type="button" class="btn ghost" id="sla-rollout-fechar">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="docs-sync-mask" class="docs-sync-mask hidden" aria-hidden="true"></div>
+  <aside id="docs-sync-modal" class="docs-sync-modal hidden" role="dialog" aria-modal="true" aria-labelledby="docs-sync-titulo">
+    <div class="docs-sync-head">
+      <div>
+        <strong id="docs-sync-titulo">Sincronizar documentos</strong>
+        <span id="docs-sync-status">Preparando…</span>
+      </div>
+    </div>
+    <div class="docs-sync-body">
+      <div class="docs-sync-progress-wrap" id="docs-sync-progress-wrap">
+        <div class="docs-sync-progress-meta">
+          <span id="docs-sync-pct">0%</span>
+          <span id="docs-sync-contagem">0 / 0</span>
+        </div>
+        <div class="docs-sync-bar" aria-hidden="true">
+          <div class="docs-sync-bar-fill" id="docs-sync-bar-fill"></div>
+        </div>
+      </div>
+      <div class="docs-sync-indicadores" id="docs-sync-indicadores">
+        <div class="docs-sync-ind ok"><span>Armazenados</span><strong id="docs-sync-ok">0</strong></div>
+        <div class="docs-sync-ind falha"><span>Falhas</span><strong id="docs-sync-falha">0</strong></div>
+        <div class="docs-sync-ind"><span>Velocidade</span><strong id="docs-sync-vel">—</strong></div>
+        <div class="docs-sync-ind"><span>Decorrido</span><strong id="docs-sync-dec">0s</strong></div>
+        <div class="docs-sync-ind"><span>ETA</span><strong id="docs-sync-eta">—</strong></div>
+      </div>
+      <p class="docs-sync-atual" id="docs-sync-atual">Processando agora: —</p>
+      <p class="docs-sync-erro hidden" id="docs-sync-erro" role="alert"></p>
+      <div class="docs-sync-resumo hidden" id="docs-sync-resumo">
+        <p id="docs-sync-resumo-txt"></p>
+        <div class="docs-sync-erros-wrap hidden" id="docs-sync-erros-wrap">
+          <table class="docs-sync-erros">
+            <thead>
+              <tr>
+                <th>Site (END_ID)</th>
+                <th>Documento</th>
+                <th>Arquivo / Caminho</th>
+                <th>Motivo</th>
+              </tr>
+            </thead>
+            <tbody id="docs-sync-erros-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="docs-sync-acoes">
+      <button type="button" class="btn ghost hidden" id="docs-sync-copiar">Copiar relatório de erros</button>
+      <button type="button" class="btn primary hidden" id="docs-sync-fechar" disabled>Fechar</button>
+    </div>
+  </aside>
+
+  <script src="{{ url_for('static', filename='app.js') }}?v=182"></script>
+  <script src="{{ url_for('static', filename='senha-toggle.js') }}?v=73"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Entrar — Vortech Sites {{ versao }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v=157" />
+</head>
+<body class="login-page">
+  <main class="login-main">
+    <div class="login-stack">
+      <form class="login-card" method="post" action="{{ url_for('login') }}">
+        <img src="{{ url_for('static', filename='logo-vortech.png') }}" alt="Vortech Sites" />
+        <div>
+          <h1>Sistema de Gerenciamento de Sites</h1>
+          <p>Entre com seu usuário e senha.</p>
+        </div>
+        {% if erro %}<p class="login-erro" role="alert">{{ erro }}</p>{% endif %}
+        <label>Usuário
+          <input type="text" name="login" value="{{ login }}" autocomplete="username" autofocus required />
+        </label>
+        <label>Senha
+          <span class="password-field">
+            <input type="password" id="senha-login" name="senha" autocomplete="current-password" required />
+            <button type="button" class="password-toggle" data-password-toggle="senha-login"
+              aria-label="Mostrar senha" title="Mostrar senha"></button>
+          </span>
+        </label>
+        <button type="submit" class="btn primary">Entrar</button>
+        <small class="login-meta">
+          Vortech Sites {{ versao }}
+          <span class="origem-selo origem-{{ origem_info.origem }}" title="{{ origem_info.pasta_resumida }}">{{ origem_info.rotulo }}</span>
+        </small>
+      </form>
+    </div>
+  </main>
+  <script src="{{ url_for('static', filename='senha-toggle.js') }}?v=73"></script>
+</body>
+</html>

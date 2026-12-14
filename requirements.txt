@@ -1,0 +1,9 @@
+flask>=3.0
+psycopg[binary]>=3.2
+openpyxl>=3.1
+reportlab>=4.0
+pillow>=10.0
+extract-msg>=0.48
+python-pptx>=1.0
+pymupdf>=1.24,<2
+pywin32>=306; sys_platform == "win32"

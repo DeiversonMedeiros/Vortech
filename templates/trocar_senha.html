@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Alterar senha — Vortech Sites {{ versao }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v=157" />
+</head>
+<body class="login-page">
+  <main class="login-main">
+    <form class="login-card" method="post" action="{{ url_for('trocar_senha') }}">
+      <img src="{{ url_for('static', filename='logo-vortech.png') }}" alt="Vortech Sites" />
+      <div>
+        <h1>Crie sua nova senha</h1>
+        <p>Olá, {{ usuario.nome }}. Por segurança, altere a senha inicial para continuar.</p>
+      </div>
+      {% if erro %}<p class="login-erro" role="alert">{{ erro }}</p>{% endif %}
+      <label>Senha atual
+        <span class="password-field">
+          <input type="password" id="senha-atual" name="senha_atual" autocomplete="current-password" autofocus required />
+          <button type="button" class="password-toggle" data-password-toggle="senha-atual"
+            aria-label="Mostrar senha atual" title="Mostrar senha atual"></button>
+        </span>
+      </label>
+      <label>Nova senha
+        <span class="password-field">
+          <input type="password" id="nova-senha" name="nova_senha" minlength="8" autocomplete="new-password" required />
+          <button type="button" class="password-toggle" data-password-toggle="nova-senha"
+            aria-label="Mostrar nova senha" title="Mostrar nova senha"></button>
+        </span>
+      </label>
+      <label>Confirmar nova senha
+        <span class="password-field">
+          <input type="password" id="confirmar-senha" name="confirmar_senha" minlength="8" autocomplete="new-password" required />
+          <button type="button" class="password-toggle" data-password-toggle="confirmar-senha"
+            aria-label="Mostrar confirmação da senha" title="Mostrar confirmação da senha"></button>
+        </span>
+      </label>
+      <button type="submit" class="btn primary" id="btn-trocar-senha">Alterar senha e entrar</button>
+      <small class="login-meta">
+        Mínimo de 8 caracteres · Vortech Sites {{ versao }}
+        <span class="origem-selo origem-{{ origem_info.origem }}" title="{{ origem_info.pasta_resumida }}">{{ origem_info.rotulo }}</span>
+      </small>
+    </form>
+  </main>
+  <script src="{{ url_for('static', filename='senha-toggle.js') }}?v=72"></script>
+  <script>
+    (function () {
+      var form = document.querySelector("form.login-card");
+      var btn = document.getElementById("btn-trocar-senha");
+      if (!form || !btn) return;
+      form.addEventListener("submit", function () {
+        if (btn.disabled) return;
+        btn.disabled = true;
+        btn.textContent = "Salvando nova senha…";
+      });
+    })();
+  </script>
+</body>
+</html>

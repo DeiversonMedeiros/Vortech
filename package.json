@@ -1,0 +1,13 @@
+{
+  "name": "vortech-sites",
+  "private": true,
+  "description": "Atalhos npm para rodar o Flask localmente contra o Supabase (.env.local)",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:sqlite": "node scripts/dev.mjs --sqlite",
+    "check:env": "node scripts/dev.mjs --check"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

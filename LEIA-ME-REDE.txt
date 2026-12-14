@@ -1,0 +1,38 @@
+Vortech Sites — pasta de rede (sistema ao vivo)
+===============================================
+
+Esta pasta é o sistema da empresa. Y: e Z: são a mesma pasta
+(\\srvestrategic\VORTECH\Sistema Vortech (Acesso Restrito)).
+
+Como usar (Windows)
+-------------------
+1. Clique no atalho **Vortech Sites** da Área de Trabalho.
+2. Nesta pasta, o único arquivo para abrir é iniciar-rede.bat (sem número).
+   Não crie iniciar-rede-V03.bat. A versão está no ZIP e na tela, não no nome do .bat.
+3. Deixe a janela preta aberta enquanto usar.
+4. A base viva é data\vortech.db AQUI.
+
+Celular / Mac / tablet
+----------------------
+Sem um PC Windows com o sistema aberto, http://IP:5057 não funciona.
+O sistema NÃO está na internet. 4G/5G sem VPN não abre.
+
+Código x dados
+--------------
+Leandro publica o CÓDIGO pelo OneDrive (publicar_rede.py).
+A BASE e os anexos NÃO são sobrescritos na republicação.
+Backup neste PC: todo dia às 09:00 e às 18:00, rede → backup-rede\AAAA-MM-DD-09 ou -18.
+OneDrive não manda a base local por cima da rede.
+OneDrive não é o sistema ao vivo — é código + backup.
+
+Permissões de arquivo (NTFS)
+----------------------------
+Leandro: Controle total em tudo.
+Código (py, templates, static, bats): demais só leitura/execução.
+Pasta data\ (db + anexos): demais Modificar — o SQLite precisa gravar o journal.
+Quem pode incluir/editar no APP é a aba Usuários (somente leitura vs gravação).
+
+NÃO use arquivos .url nem .html nesta pasta — o Windows pede "abrir com".
+
+Vários Flask no mesmo SQLite da rede: pode haver espera (busy_timeout).
+Não é perfeito com 10 PCs ao mesmo tempo; para o dia a dia basta.

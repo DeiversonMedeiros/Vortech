@@ -1,0 +1,33 @@
+CONFIGURAÇÃO DE E-MAIL
+
+Caminho principal (sem senha): Outlook desktop neste PC
+--------------------------------------------------------
+O envio usa a sessão já autenticada do Outlook (SSO / Windows / Modern Auth).
+Não é necessária senha de e-mail.
+
+1. Copie email_config.example.json para email_config.json nesta mesma pasta.
+2. Deixe "modo": "outlook" (padrão).
+3. Mantenha from_name como VORTECH_SITES_ADM.
+4. from_email deve ser a conta logada no Outlook (não dá para forjar outro mailbox).
+5. Abra o Outlook da Estrategic neste PC antes de clicar em Enviar.
+6. Feche a janela preta do Vortech Sites e clique de novo no atalho depois de salvar.
+
+O destinatário vê o nome VORTECH_SITES_ADM quando o Outlook aceitar.
+O endereço From continua sendo o da conta logada (ex.: leandro.brilhante@...).
+O Exchange não deixa enviar como se fosse outra caixa.
+
+Se o Outlook mostrar aviso de segurança ao enviar, clique em Permitir.
+Se o Outlook não estiver aberto: "Abra o Outlook da Estrategic neste PC e tente de novo."
+
+Fallback SMTP (só com senha preenchida)
+---------------------------------------
+Use "modo": "smtp" e preencha password (senha de aplicativo/token).
+host smtp.office365.com, porta 587, security starttls.
+Com senha vazia o sistema NÃO tenta SMTP 587 — só Outlook COM.
+
+Também é possível usar as variáveis:
+VORTECH_EMAIL_MODO, VORTECH_SMTP_HOST, VORTECH_SMTP_PORT, VORTECH_SMTP_USER,
+VORTECH_SMTP_PASSWORD, VORTECH_SMTP_FROM_NAME,
+VORTECH_SMTP_FROM_EMAIL e VORTECH_SMTP_SECURITY.
+
+O arquivo email_config.json é local. Não entra no ZIP enviado.
